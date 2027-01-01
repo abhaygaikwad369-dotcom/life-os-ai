@@ -45,11 +45,13 @@ class ApiClient {
   String baseUrl;
   String? accessToken;
 
+  bool get isBackendConfigured => baseUrl.trim().isNotEmpty;
+  bool get hasAuthToken => accessToken != null && accessToken!.isNotEmpty;
+
   Map<String, String> _headers() => {
     'Content-Type': 'application/json',
     'Accept': 'application/json',
-    if (accessToken != null && accessToken!.isNotEmpty)
-      'Authorization': 'Bearer $accessToken',
+    if (hasAuthToken) 'Authorization': 'Bearer $accessToken',
   };
 
   Future<Map<String, dynamic>> _request(
@@ -58,10 +60,10 @@ class ApiClient {
     Map<String, dynamic>? body,
     Duration timeout = const Duration(seconds: 12),
   }) async {
-    if (baseUrl.trim().isEmpty) {
+    if (!isBackendConfigured) {
       throw const ApiException(
         'BACKEND_NOT_CONFIGURED',
-        'No backend API URL is configured yet. Enter your HTTPS backend URL in Profile > Privacy, AI & Backend.',
+        'No backend API URL is configured yet. Tap "Set Server URL" in AI Assistant or Profile > Privacy, AI & Backend.',
       );
     }
     final uri = Uri.parse('$baseUrl$path');

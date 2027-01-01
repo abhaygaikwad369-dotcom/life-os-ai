@@ -490,3 +490,39 @@ Color habitColorFor(String key, LifeOsColors c) => switch (key) {
   'meditation' => c.success,
   _ => c.accent,
 };
+
+/// Consistent creator credit displayed at the bottom of the app.
+class CreatorFooter extends StatelessWidget {
+  const CreatorFooter({
+    super.key,
+    this.padding = const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+    this.fontSize = 11.5,
+  });
+
+  static const String label = '✍️ created by Abhay 🥰';
+
+  final EdgeInsetsGeometry padding;
+  final double fontSize;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.lifeColors;
+    return Padding(
+      padding: padding,
+      child: Center(
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(
+            color: c.textMuted,
+            fontSize: fontSize,
+            fontWeight: FontWeight.w600,
+            letterSpacing: 0.2,
+          ),
+        ),
+      ),
+    );
+  }
+}

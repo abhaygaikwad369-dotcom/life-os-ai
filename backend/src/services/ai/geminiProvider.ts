@@ -122,27 +122,31 @@ export class GeminiProvider implements AiProvider {
     }
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(this.model)}:generateContent`;
-    const contents = [
-      {
-        role: 'user',
-        parts: [
-          {
-            text: `AUTHORIZED_USER_CONTEXT (recorded data only):\n${JSON.stringify(req.context ?? {})}`,
-          },
-        ],
-      },
+    const systemText = `${SYSTEM_INSTRUCTION}\n\nAUTHORIZED_USER_CONTEXT (recorded data only):\n${JSON.stringify(req.context ?? {})}`;
+
+    const rawTurns: Array<{ role: 'user' | 'model'; text: string }> = [
       ...req.history.slice(-12).map((m) => ({
-        role: m.role === 'assistant' ? 'model' : 'user',
-        parts: [{ text: m.content.slice(0, 4000) }],
+        role: (m.role === 'assistant' ? 'model' : 'user') as 'user' | 'model',
+        text: m.content.slice(0, 4000),
       })),
-      {
-        role: 'user',
-        parts: [{ text: req.prompt.slice(0, 4000) }],
-      },
+      { role: 'user', text: req.prompt.slice(0, 4000) },
     ];
 
+    // Ensure strict alternating roles starting with a user turn.
+    const contents: Array<{ role: 'user' | 'model'; parts: Array<{ text: string }> }> = [];
+    for (const turn of rawTurns) {
+      if (!turn.text.trim()) continue;
+      if (contents.length === 0 && turn.role !== 'user') continue;
+      const prev = contents[contents.length - 1];
+      if (prev && prev.role === turn.role) {
+        prev.parts.push({ text: turn.text });
+      } else {
+        contents.push({ role: turn.role, parts: [{ text: turn.text }] });
+      }
+    }
+
     const body = JSON.stringify({
-      system_instruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+      system_instruction: { parts: [{ text: systemText }] },
       contents,
       generationConfig: {
         temperature: 0.4,
@@ -177,17 +181,32 @@ export class GeminiProvider implements AiProvider {
           throw lastErr;
         }
         if (!res.ok) {
+          let detail = '';
+          try {
+            const errJson = (await res.json()) as { error?: { message?: string } };
+            const rawMsg = errJson?.error?.message?.trim() ?? '';
+            if (rawMsg) {
+              const redacted = this.apiKey ? rawMsg.split(this.apiKey).join('[REDACTED]') : rawMsg;
+              detail = `: ${redacted.slice(0, 200)}`;
+            }
+          } catch {
+            // Non-JSON upstream error body; fall back to HTTP status only.
+          }
           this.lastVerified = false;
-          this.lastError = `Gemini rejected the request (HTTP ${res.status}). Verify GEMINI_API_KEY and model name.`;
+          this.lastError = `Gemini rejected the request (HTTP ${res.status})${detail}. Verify GEMINI_API_KEY and model name.`;
           throw new AiUpstreamError('AI_REQUEST_FAILED', this.lastError, 502);
         }
 
         const json = (await res.json()) as {
-          candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
+          candidates?: Array<{ content?: { parts?: Array<{ text?: string; thought?: boolean }> } }>;
           usageMetadata?: Record<string, unknown>;
         };
         const replyText =
-          json.candidates?.[0]?.content?.parts?.map((p) => p.text ?? '').join('').trim() ?? '';
+          json.candidates?.[0]?.content?.parts
+            ?.filter((p) => !p.thought)
+            .map((p) => p.text ?? '')
+            .join('')
+            .trim() ?? '';
         if (!replyText) {
           throw new AiUpstreamError('AI_EMPTY_RESPONSE', 'Gemini returned an empty response.', 502);
         }

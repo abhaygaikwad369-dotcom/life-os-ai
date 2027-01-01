@@ -132,7 +132,7 @@ class ProfileScreen extends StatelessWidget {
             c,
             Icons.info_outline_rounded,
             'About LIFE OS AI',
-            'Version 1.0.0 · Developed by Abhay Gaikwad',
+            'Version 1.0.0 · ${CreatorFooter.label}',
             c.accent,
             () => _showAbout(context),
           ),
@@ -639,7 +639,8 @@ class ProfileScreen extends StatelessWidget {
           'An intelligent operating system for personal growth, productivity and life management.\n\n'
           'Developer: Abhay Gaikwad\n'
           'Version: 1.0.0\n'
-          'Platforms: Android · Web · iOS-ready architecture',
+          'Platforms: Android · Web · iOS-ready architecture\n\n'
+          '${CreatorFooter.label}',
         ),
         actions: [TextButton(onPressed: () => Navigator.pop(ctx), child: const Text('Close'))],
       ),

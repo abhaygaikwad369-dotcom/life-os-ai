@@ -222,5 +222,55 @@ void main() {
     await tester.tap(find.text('Profile').last);
     await tester.pumpAndSettle();
     expect(find.text('Theme & Appearance'), findsOneWidget);
+    expect(find.text('✍️ created by Abhay 🥰'), findsAtLeastNWidgets(1));
+  });
+
+  test('AI status distinguishes missing backend URL and UNAUTHORIZED errors honestly', () async {
+    final repoNoUrl = LifeOsRepository();
+    await repoNoUrl.initialize();
+    await repoNoUrl.updateApiBaseUrl('');
+    await repoNoUrl.continueQuickLocalWorkspace();
+    await repoNoUrl.refreshAiStatus();
+    expect(repoNoUrl.aiStatus?.state, 'backend_missing');
+
+    final convId1 = await repoNoUrl.createConversation();
+    await repoNoUrl.sendAiPrompt(convId1, 'Hi');
+    expect(repoNoUrl.data.conversations.single.messages.last.content, contains('Set Server URL'));
+    expect(repoNoUrl.data.conversations.single.messages.last.content, contains('No simulated response'));
+
+    final unauthClient = ApiClient(
+      httpClient: MockClient(
+        (_) async => http.Response(
+          '{"code":"UNAUTHORIZED","message":"Valid authentication token required."}',
+          401,
+          headers: {'content-type': 'application/json'},
+        ),
+      ),
+    );
+    final repoUnauth = LifeOsRepository(apiClient: unauthClient);
+    await repoUnauth.initialize();
+    await repoUnauth.updateApiBaseUrl('https://api.example.com');
+    await repoUnauth.continueQuickLocalWorkspace();
+    final convId2 = await repoUnauth.createConversation();
+    await repoUnauth.sendAiPrompt(convId2, 'Plan my week');
+    final conv2 = repoUnauth.data.conversations.firstWhere((c) => c.id == convId2);
+    expect(conv2.messages.last.content, contains('Cloud API sign-in required'));
+    expect(conv2.messages.last.content, contains('No simulated response'));
+  });
+
+  test('Offline calculated insights summarize real recorded goals and finances', () async {
+    final repo = LifeOsRepository();
+    await repo.initialize();
+    await repo.continueQuickLocalWorkspace();
+    await repo.loadSampleWorkspaceData();
+
+    final goalsSummary = repo.generateCalculatedInsight('goals');
+    expect(goalsSummary, contains('Offline · Not AI'));
+    expect(goalsSummary, contains('INCOMPLETE GOALS'));
+
+    final financeSummary = repo.generateCalculatedInsight('finance');
+    expect(financeSummary, contains('Offline · Not AI'));
+    expect(financeSummary, contains('Income:'));
+    expect(financeSummary, contains('Net Savings:'));
   });
 }

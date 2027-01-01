@@ -40,12 +40,18 @@ class LifeOsRepository extends ChangeNotifier {
   LifeOsData get data => _data;
 
   String get apiBaseUrl => _api.baseUrl;
+  bool get isBackendConfigured => _api.isBackendConfigured;
+  bool get isCloudAuthenticated =>
+      _user?.authMode == AuthMode.cloudBackend && _api.hasAuthToken;
 
   AiStatusResult? _aiStatus;
   AiStatusResult? get aiStatus => _aiStatus;
 
   bool _aiLoading = false;
   bool get aiLoading => _aiLoading;
+
+  bool _aiChecking = false;
+  bool get aiChecking => _aiChecking;
 
   LifeScoreResult get lifeScore => LifeScoreEngine.calculate(
     _data,
@@ -480,19 +486,21 @@ class LifeOsRepository extends ChangeNotifier {
       'AI services are not configured yet. Please configure your AI provider to activate the assistant.';
 
   Future<void> refreshAiStatus() async {
-    if (_api.baseUrl.trim().isEmpty) {
-      _aiStatus = const AiStatusResult(
-        configured: false,
-        verified: false,
-        state: 'unconfigured',
-        provider: 'gemini',
-        model: 'gemini-2.5-flash',
-        message: aiUnconfiguredMessage,
-      );
-      notifyListeners();
-      return;
-    }
+    _aiChecking = true;
+    notifyListeners();
     try {
+      if (!isBackendConfigured) {
+        _aiStatus = const AiStatusResult(
+          configured: false,
+          verified: false,
+          state: 'backend_missing',
+          provider: 'gemini',
+          model: 'gemini-2.5-flash',
+          message:
+              'No backend server URL is configured in this build yet. Tap "Set Server URL" to connect your deployed LIFE OS AI backend, or use Offline Insights below.',
+        );
+        return;
+      }
       _aiStatus = await _api.checkAiStatus();
     } on ApiException catch (e) {
       _aiStatus = AiStatusResult(
@@ -502,28 +510,64 @@ class LifeOsRepository extends ChangeNotifier {
         provider: 'gemini',
         model: 'unverified',
         message:
-            '$aiUnconfiguredMessage (Backend unreachable: ${e.code}).',
+            'Unable to reach backend at ${_api.baseUrl} (${e.code}). Check the URL or your internet connection.',
       );
+    } finally {
+      _aiChecking = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Future<void> verifyAiConnection() async {
+    _aiChecking = true;
+    notifyListeners();
     try {
+      if (!isBackendConfigured) {
+        _aiStatus = const AiStatusResult(
+          configured: false,
+          verified: false,
+          state: 'backend_missing',
+          provider: 'gemini',
+          model: 'gemini-2.5-flash',
+          message:
+              'No backend server URL is configured yet. Tap "Set Server URL" to connect your deployed backend first.',
+        );
+        return;
+      }
+      if (!isCloudAuthenticated) {
+        _aiStatus = AiStatusResult(
+          configured: true,
+          verified: false,
+          state: 'configured_unverified',
+          provider: 'gemini',
+          model: _aiStatus?.model ?? 'gemini-2.5-flash',
+          message:
+              'Sign in with a Cloud API account (Profile → Log Out → Sign In → Cloud API) to verify and chat with Gemini.',
+        );
+        return;
+      }
       _aiStatus = await _api.verifyAiConnection();
     } on ApiException catch (e) {
+      final isUnconfigured = e.code == 'AI_NOT_CONFIGURED';
+      final isAuth = e.code == 'UNAUTHORIZED' || e.statusCode == 401;
       _aiStatus = AiStatusResult(
-        configured: false,
+        configured: isAuth,
         verified: false,
-        state: e.code == 'AI_NOT_CONFIGURED' ? 'unconfigured' : 'error',
+        state: isUnconfigured
+            ? 'unconfigured'
+            : (isAuth ? 'configured_unverified' : 'error'),
         provider: 'gemini',
-        model: 'unverified',
-        message: e.code == 'AI_NOT_CONFIGURED'
+        model: _aiStatus?.model ?? 'unverified',
+        message: isUnconfigured
             ? aiUnconfiguredMessage
-            : 'Verification failed (${e.code}): ${e.message}',
+            : isAuth
+                ? 'Please sign in with a Cloud API account to verify the Gemini connection.'
+                : 'Verification failed (${e.code}): ${e.message}',
       );
+    } finally {
+      _aiChecking = false;
+      notifyListeners();
     }
-    notifyListeners();
   }
 
   Map<String, dynamic> buildAuthorizedAiContext() {
@@ -653,21 +697,46 @@ class LifeOsRepository extends ChangeNotifier {
         authorizedContext: buildAuthorizedAiContext(),
       );
 
+      if (reply.trim().isEmpty) {
+        await _appendMessage(
+          conversationId,
+          AiMessage(
+            id: _uuid.v4(),
+            role: 'system_notice',
+            isError: true,
+            content:
+                'The AI backend returned an empty reply. Please retry. No simulated response has been generated.',
+            createdAt: DateTime.now(),
+          ),
+        );
+        return;
+      }
+
       final aiMsg = AiMessage(
         id: _uuid.v4(),
         role: 'assistant',
-        content: reply,
+        content: reply.trim(),
         createdAt: DateTime.now(),
       );
       await _appendMessage(conversationId, aiMsg);
     } on ApiException catch (e) {
+      final message = switch (e.code) {
+        'BACKEND_NOT_CONFIGURED' =>
+          'No HTTPS backend server URL is configured yet. Tap "Set Server URL" above to connect your deployed LIFE OS AI backend (where GEMINI_API_KEY is stored). No simulated response has been generated.',
+        'AI_NOT_CONFIGURED' =>
+          '$aiUnconfiguredMessage No simulated response has been generated.',
+        'UNAUTHORIZED' =>
+          'Cloud API sign-in required to use live Gemini AI. Sign in under Cloud API mode (Profile → Log Out → Sign In → Cloud API). No simulated response has been generated.',
+        'AI_USAGE_LIMIT_REACHED' =>
+          'Daily AI quota reached: ${e.message} No simulated response has been generated.',
+        _ =>
+          'AI request failed (${e.code}): ${e.message}. No simulated response has been generated.',
+      };
       final errMsg = AiMessage(
         id: _uuid.v4(),
         role: 'system_notice',
         isError: true,
-        content: e.code == 'AI_NOT_CONFIGURED'
-            ? '$aiUnconfiguredMessage No simulated response has been generated.'
-            : 'Unable to reach AI backend (${e.code}): ${e.message}. $aiUnconfiguredMessage No simulated response has been generated.',
+        content: message,
         createdAt: DateTime.now(),
       );
       await _appendMessage(conversationId, errMsg);
@@ -689,7 +758,95 @@ class LifeOsRepository extends ChangeNotifier {
     ),
   );
 
-  // --- Deterministic Local Stats Helper (NOT AI output!) ---
+  // --- Deterministic Local Stats Helpers (NOT AI output!) ---
+
+  String generateCalculatedInsight(String topic) {
+    final now = DateTime.now();
+    final curr = _user?.currencySymbol ?? '₹';
+    switch (topic) {
+      case 'week':
+        final consistency = HabitMetrics.periodConsistency(
+          _data.habits,
+          _data.habitLogs,
+          now.subtract(const Duration(days: 6)),
+          now,
+        );
+        final time = TimeMetrics.summarizeRange(
+          _data,
+          start: now.subtract(const Duration(days: 6)),
+          end: now,
+          dailyAvailableMinutes: _user?.dailyAvailableMinutes ?? 480,
+        );
+        final done = _data.tasks.where((t) => t.completed).length;
+        final overdue = _data.tasks.where((t) => t.isOverdue).length;
+        return [
+          '7-DAY CALCULATED SUMMARY (Offline · Not AI):',
+          '• Habit consistency: ${consistency == null ? "No scheduled habits recorded" : "${consistency.toStringAsFixed(0)}%"}.',
+          '• Tasks: $done/${_data.tasks.length} completed · $overdue overdue.',
+          '• Focused time: ${(time.productiveMinutes / 60).toStringAsFixed(1)}h · Distracted: ${(time.distractionMinutes / 60).toStringAsFixed(1)}h.',
+          '• Utilisation: ${time.utilizationPercent == null ? "Incomplete (no planned/tracked data)" : "${time.utilizationPercent!.toStringAsFixed(0)}%"}.',
+        ].join('\n');
+      case 'priorities':
+        final open = _data.tasks.where((t) => !t.completed).toList()
+          ..sort((a, b) {
+            final overdueCmp = (b.isOverdue ? 1 : 0).compareTo(a.isOverdue ? 1 : 0);
+            if (overdueCmp != 0) return overdueCmp;
+            return b.priority.index.compareTo(a.priority.index);
+          });
+        final pendingHabits = _data.habits
+            .where((h) => h.isScheduledOn(now))
+            .where((h) => !_data.habitLogs.any((l) => l.habitId == h.id && l.date == dateKey(now) && l.completed))
+            .toList();
+        return [
+          'TODAY\'S PRIORITIES (Offline · Not AI):',
+          if (open.isEmpty)
+            '• No pending tasks recorded.'
+          else
+            ...open.take(5).map((t) => '• Task: ${t.title}${t.isOverdue ? " [OVERDUE]" : ""} (${t.priority.label})'),
+          if (pendingHabits.isEmpty)
+            '• No remaining scheduled habits for today.'
+          else
+            ...pendingHabits.take(5).map((h) => '• Habit left today: ${h.title}'),
+        ].join('\n');
+      case 'goals':
+        final incomplete = _data.goals.where((g) => g.status != GoalStatus.completed).toList()
+          ..sort((a, b) => a.deadline.compareTo(b.deadline));
+        if (incomplete.isEmpty) {
+          return _data.goals.isEmpty
+              ? 'INCOMPLETE GOALS (Offline · Not AI):\n• No goals recorded yet. Add your first goal in the Goals tab.'
+              : 'INCOMPLETE GOALS (Offline · Not AI):\n• All ${_data.goals.length} recorded goal(s) are completed!';
+        }
+        return [
+          'INCOMPLETE GOALS (${incomplete.length} active · Offline · Not AI):',
+          ...incomplete.take(6).map(
+            (g) => '• ${g.title}: ${g.progressPercent.toStringAsFixed(0)}% (due ${dateKey(g.deadline)})',
+          ),
+        ].join('\n');
+      case 'study':
+        final totalHours = _data.courses.fold<double>(0, (sum, c) => sum + c.studyHours);
+        if (_data.courses.isEmpty) {
+          return 'STUDY & FOCUS (Offline · Not AI):\n• No courses or study records yet. Add subjects in Learning & Career.';
+        }
+        return [
+          'STUDY & FOCUS (${totalHours.toStringAsFixed(1)}h total · Offline · Not AI):',
+          ..._data.courses.take(6).map(
+            (c) => '• ${c.title}: ${c.progressPercent.toStringAsFixed(0)}% (${c.studyHours.toStringAsFixed(1)}h logged)',
+          ),
+        ].join('\n');
+      case 'finance':
+        final fin = FinanceMetrics.summarizeMonth(_data, year: now.year, month: now.month);
+        return [
+          'THIS MONTH FINANCE (Offline · Not AI):',
+          '• Income: ${ReportBuilder.formatInr(fin.income, symbol: curr)}',
+          '• Expenses: ${ReportBuilder.formatInr(fin.expenses, symbol: curr)}',
+          '• Net Savings: ${ReportBuilder.formatInr(fin.netSavings, symbol: curr)}',
+          if (fin.savingsRate != null) '• Savings Rate: ${fin.savingsRate!.toStringAsFixed(1)}%',
+          if (fin.budgetUtilization != null) '• Budget Used: ${fin.budgetUtilization!.toStringAsFixed(1)}%',
+        ].join('\n');
+      default:
+        return generateRecordedStatsSummary();
+    }
+  }
 
   String generateRecordedStatsSummary() {
     final now = DateTime.now();

@@ -6,8 +6,8 @@
 
 | File | Path | Disk Size | SHA-256 Checksum |
 |---|---|---|---|
-| **Universal Release APK** | `/home/antigravity/life_os_ai/app/build/app/outputs/flutter-apk/app-release.apk` | `56M` (`58.6MB` Gradle) | `db5ee89aab32458ef802fff1b91d7e7831bc84711feccc4b7ba99740870e66b0` |
-| **Play Store Release AAB** | `/home/antigravity/life_os_ai/app/build/app/outputs/bundle/release/app-release.aab` | `55M` (`57.4MB` Gradle) | `913316578f14eab77b0ed03c9b1911ef00b3717fd2e4b52be8ae8c0a2464ca88` |
+| **Universal Release APK** | `/home/antigravity/life_os_ai/app/build/app/outputs/flutter-apk/app-release.apk` | `57M` (`58.8MB` Gradle, `58778510` bytes) | `e67ffb0d70312520dbe01db86a30cc925846bc3bb98287b32dcc8cb7cd9cad32` |
+| **Play Store Release AAB** | `/home/antigravity/life_os_ai/app/build/app/outputs/bundle/release/app-release.aab` | `55M` (`57.5MB` Gradle, `57505144` bytes) | `d4ada38ded9078d789cfd078182f5cd0a3541244656064e35c98c20276b2302e` |
 
 ## 2. APK Signing Verification Report (`apksigner verify --verbose --print-certs`)
 
@@ -28,25 +28,24 @@
 - **Compile / Target SDK:** Android 16 (`36`)
 - **ZIP Alignment (`zipalign -c -P 16 4`):** **PASSED** (16KB page-size compatible for Android 15/16)
 - **Universal ABIs Included:** `arm64-v8a`, `armeabi-v7a`, `x86_64`
-- **Compiled Native Libs:** `libapp.so`, `libflutter.so`, `libdartjni.so`, `libdatastore_shared_counter.so` across all 3 ABIs
-- **Embedded Security Config Verified in Binary:**
-  - `android:allowBackup="false"`
-  - `android:networkSecurityConfig="@0x7f100000"` (`xml/network_security_config` — HTTPS enforced; loopback allowed strictly for dev)
-  - Permissions: `android.permission.INTERNET` + `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION` only
-- **Native Splash Screen Verified in Binary:** `color/launch_bg` (`#07070D`) + `drawable/launch_background` (centered `ic_launcher` icon)
-- **Total Entries / Assets:** `381` archive entries, `flutter_assets/` present
+- **Secret / Localhost Scan:** Zero `AIza*` API keys and zero `http://localhost:8080` URLs inside `libapp.so`, `flutter_assets/`, or `build/web/main.dart.js`.
+- **Footer & AI UX Verified:** Displays `✍️ created by Abhay 🥰` at the bottom of the app (`AppShell`, `AuthScreen`, `AiAssistantScreen`, `Profile`), adds Server URL configuration dialog, honest backend/auth error states, and deterministic Offline Insights (Not AI).
 
 ## 4. APK Installation Test Status
-- **Automated Build & Binary Inspection:** **PASSED** (`flutter clean`, `pub get`, `analyze` 0 issues, `test` 12/12 passed, `apksigner`, `zipalign 16KB`, `aapt2`, `jarsigner`).
+- **Automated Build & Binary Inspection:** **PASSED** (`flutter analyze` 0 issues, `flutter test` 14/14 passed, `apksigner`, `zipalign 16KB`, `jarsigner`, secret scan).
 - **Emulator Installation Test:** **NOT EXECUTED** (no `emulator` binary installed in this VM).
 - **Physical Device Installation Test:** **NOT EXECUTED** (`adb devices` reports zero attached phones).
 
 ## 5. Direct Download & Installation Guide (Chrome / Brave / WhatsApp / Telegram)
 
-Once hosted on a verified HTTPS URL (no public link is live yet):
+Hosted over HTTPS via GitHub Pages:
+- Downloads Page: `https://abhaygaikwad369-dotcom.github.io/life-os-ai/downloads/`
+- Direct APK: `https://abhaygaikwad369-dotcom.github.io/life-os-ai/downloads/LIFE-OS-AI-v1.0.0-universal.apk`
+- Direct AAB: `https://abhaygaikwad369-dotcom.github.io/life-os-ai/downloads/LIFE-OS-AI-v1.0.0.aab`
+
 1. Open the HTTPS APK link in **Chrome**, **Brave**, **WhatsApp**, or **Telegram**.
-2. Wait for the full download to finish (~56 MB) and optionally verify SHA-256 matches `08b1ffa1...`.
-3. Tap the downloaded `app-release.apk`.
+2. Wait for the full download to finish (~57 MB) and optionally verify SHA-256 matches `e67ffb0d...`.
+3. Tap the downloaded `LIFE-OS-AI-v1.0.0-universal.apk`.
 4. If Android prompts **"Install unknown apps"**, allow installation **only for that specific browser/app** for this install.
 5. Review the app name (**LIFE OS AI**) and tap **Install** (do not disable Play Protect).
 6. Tap **Open** to launch LIFE OS AI.

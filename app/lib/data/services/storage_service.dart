@@ -20,8 +20,10 @@ class StorageService {
 
   Future<String> getApiBaseUrl() async {
     final prefs = await SharedPreferences.getInstance();
-    final saved = prefs.getString(_apiUrlKey)?.trim() ?? '';
-    return saved.isNotEmpty ? saved : AppConfig.defaultApiBaseUrl;
+    if (prefs.containsKey(_apiUrlKey)) {
+      return prefs.getString(_apiUrlKey)?.trim() ?? '';
+    }
+    return AppConfig.defaultApiBaseUrl;
   }
 
   Future<void> setApiBaseUrl(String url) async {

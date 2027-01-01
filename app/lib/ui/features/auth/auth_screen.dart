@@ -219,11 +219,8 @@ class _AuthScreenState extends State<AuthScreen> {
             style: TextStyle(color: c.accentSecondary, fontWeight: FontWeight.w600),
           ),
         ),
-        const SizedBox(height: 20),
-        Text(
-          'Developed by Abhay Gaikwad',
-          style: TextStyle(color: c.textMuted, fontSize: 12),
-        ),
+        const SizedBox(height: 16),
+        const CreatorFooter(),
       ],
     );
   }
@@ -411,6 +408,8 @@ class _AuthScreenState extends State<AuthScreen> {
                 icon: const Icon(Icons.g_mobiledata_rounded, size: 24),
                 label: const Text('Google Sign-In (Setup Required)'),
               ),
+              const SizedBox(height: 12),
+              const CreatorFooter(padding: EdgeInsets.zero),
             ],
           );
         },

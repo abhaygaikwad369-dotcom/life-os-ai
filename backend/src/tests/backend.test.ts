@@ -201,3 +201,63 @@ test('AI health endpoint returns exact unconfigured message and daily limit reje
     await new Promise<void>((resolve) => server.close(() => resolve()));
   }
 });
+
+test('GeminiProvider alternates roles, strips thought parts, and redacts upstream errors', async () => {
+  const originalFetch = globalThis.fetch;
+  const fakeKey = 'synthetic_unit_test_secret_key_abcdef123456';
+  let capturedBody: Record<string, unknown> | null = null;
+
+  globalThis.fetch = (async (_url: string | URL | Request, init?: RequestInit) => {
+    capturedBody = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
+    return new Response(
+      JSON.stringify({
+        candidates: [
+          {
+            content: {
+              parts: [
+                { text: 'internal reasoning', thought: true },
+                { text: 'Visible final answer' },
+              ],
+            },
+          },
+        ],
+      }),
+      { status: 200, headers: { 'content-type': 'application/json' } },
+    );
+  }) as typeof fetch;
+
+  try {
+    const provider = new GeminiProvider({ apiKey: fakeKey, maxRetries: 0 });
+    const res = await provider.generateReply({
+      prompt: 'What is my top goal?',
+      history: [{ role: 'user', content: 'Previous user turn' }],
+      context: { goals: [{ title: 'Pass Gate Exam' }] },
+    });
+    assert.equal(res.reply, 'Visible final answer');
+    assert.ok(capturedBody);
+    const sys = (capturedBody as { system_instruction: { parts: Array<{ text: string }> } }).system_instruction.parts[0].text;
+    assert.ok(sys.includes('Pass Gate Exam'));
+    const contents = (capturedBody as { contents: Array<{ role: string; parts: Array<{ text: string }> }> }).contents;
+    assert.equal(contents.length, 1);
+    assert.equal(contents[0].role, 'user');
+    assert.equal(contents[0].parts.length, 2);
+
+    // Ensure leaked API key in upstream error JSON is redacted
+    globalThis.fetch = (async () =>
+      new Response(JSON.stringify({ error: { message: `Invalid key ${fakeKey}` } }), {
+        status: 400,
+        headers: { 'content-type': 'application/json' },
+      })) as typeof fetch;
+
+    await assert.rejects(
+      () => provider.generateReply({ prompt: 'Hi', history: [], context: {} }),
+      (err: Error) => {
+        assert.ok(!err.message.includes(fakeKey));
+        assert.ok(err.message.includes('[REDACTED]'));
+        return true;
+      },
+    );
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});

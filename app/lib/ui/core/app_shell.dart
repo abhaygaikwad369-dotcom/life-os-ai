@@ -15,6 +15,7 @@ import '../features/planner/focus_screen.dart';
 import '../features/planner/planner_screen.dart';
 import '../features/profile/profile_screen.dart';
 import '../features/projects/projects_screen.dart';
+import 'widgets.dart';
 
 /// Strict 5-destination primary navigation on mobile (HOME, HABITS, GOALS, ANALYTICS, PROFILE),
 /// plus compact desktop sidebar with direct workspace links to all secondary modules.
@@ -76,39 +77,56 @@ class _AppShellState extends State<AppShell> {
             color: c.surface,
             border: Border(top: BorderSide(color: c.border, width: 1)),
           ),
-          child: NavigationBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            indicatorColor: c.accent.withValues(alpha: 0.22),
-            selectedIndex: _index,
-            onDestinationSelected: (i) => setState(() => _index = i),
-            destinations: [
-              NavigationDestination(
-                icon: const Icon(Icons.home_outlined),
-                selectedIcon: Icon(Icons.home_rounded, color: c.accent),
-                label: 'Home',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.check_circle_outline_rounded),
-                selectedIcon: Icon(Icons.check_circle_rounded, color: c.accent),
-                label: 'Habits',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.track_changes_outlined),
-                selectedIcon: Icon(Icons.track_changes_rounded, color: c.accent),
-                label: 'Goals',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.bar_chart_outlined),
-                selectedIcon: Icon(Icons.bar_chart_rounded, color: c.accent),
-                label: 'Analytics',
-              ),
-              NavigationDestination(
-                icon: const Icon(Icons.person_outline_rounded),
-                selectedIcon: Icon(Icons.person_rounded, color: c.accent),
-                label: 'Profile',
-              ),
-            ],
+          child: SafeArea(
+            top: false,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                MediaQuery.removePadding(
+                  context: context,
+                  removeBottom: true,
+                  child: NavigationBar(
+                    height: 62,
+                    backgroundColor: Colors.transparent,
+                    elevation: 0,
+                    indicatorColor: c.accent.withValues(alpha: 0.22),
+                    selectedIndex: _index,
+                    onDestinationSelected: (i) => setState(() => _index = i),
+                    destinations: [
+                      NavigationDestination(
+                        icon: const Icon(Icons.home_outlined),
+                        selectedIcon: Icon(Icons.home_rounded, color: c.accent),
+                        label: 'Home',
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.check_circle_outline_rounded),
+                        selectedIcon: Icon(Icons.check_circle_rounded, color: c.accent),
+                        label: 'Habits',
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.track_changes_outlined),
+                        selectedIcon: Icon(Icons.track_changes_rounded, color: c.accent),
+                        label: 'Goals',
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.bar_chart_outlined),
+                        selectedIcon: Icon(Icons.bar_chart_rounded, color: c.accent),
+                        label: 'Analytics',
+                      ),
+                      NavigationDestination(
+                        icon: const Icon(Icons.person_outline_rounded),
+                        selectedIcon: Icon(Icons.person_rounded, color: c.accent),
+                        label: 'Profile',
+                      ),
+                    ],
+                  ),
+                ),
+                const CreatorFooter(
+                  padding: EdgeInsets.only(bottom: 4),
+                  fontSize: 10.5,
+                ),
+              ],
+            ),
           ),
         ),
       );
@@ -174,15 +192,28 @@ class _AppShellState extends State<AppShell> {
                       ],
                     ),
                   ),
-                  Padding(
-                    padding: const EdgeInsets.all(14),
-                    child: Text('By Abhay Gaikwad', style: TextStyle(color: c.textMuted, fontSize: 11)),
-                  ),
+                  const CreatorFooter(padding: EdgeInsets.all(12), fontSize: 11),
                 ],
               ),
             ),
           ),
-          Expanded(child: IndexedStack(index: _index, children: pages)),
+          Expanded(
+            child: Column(
+              children: [
+                Expanded(child: IndexedStack(index: _index, children: pages)),
+                Container(
+                  decoration: BoxDecoration(
+                    color: c.surface,
+                    border: Border(top: BorderSide(color: c.border)),
+                  ),
+                  child: const CreatorFooter(
+                    padding: EdgeInsets.symmetric(vertical: 5),
+                    fontSize: 11,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );

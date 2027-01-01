@@ -10,8 +10,8 @@ Uses exact status labels:
 
 | Requirement | Status | Notes |
 |---|---|---|
-| Core Flutter app (18 modules, 5-tab nav, 10 themes, offline-first) | Completed and verified | `flutter analyze`: 0 issues; `flutter test`: 12/12 passed |
-| Backend API (`/health`, `/api/health`, `/api/health/ready`, `/api/ai/health`, `/api/ai/verify`, auth, RLS store) | Completed and verified | `tsc` strict clean; `npm audit`: 0 vulnerabilities; `npm test`: 5/5 unit passed + live PG16 RLS passed |
+| Core Flutter app (18 modules, 5-tab nav, 10 themes, offline-first, creator footer) | Completed and verified | `flutter analyze`: 0 issues; `flutter test`: 14/14 passed |
+| Backend API (`/health`, `/api/health`, `/api/health/ready`, `/api/ai/health`, `/api/ai/verify`, auth, RLS store) | Completed and verified | `tsc` strict clean; `npm audit`: 0 vulnerabilities; `npm test`: 6 passed, 0 failed, 1 skipped (live PG16 RLS verified earlier) |
 | PostgreSQL schema, 3-role separation (`postgres` / `lifeos_migrator` / `lifeos_app`), `FORCE RLS`, backup/restore | Completed and verified | Tested against real `postgres:16-alpine` container (`18/18` user tables `RLS=ON`, `pg_dump`/`pg_restore` 64K verified) |
 | Release automation scripts (`setup_gemini_and_verify.sh`, `generate_android_keystore.sh`, `build_production_release.sh`, `deploy_cloud_run.sh`) | Completed and verified | `bash -n` syntax verified; zero hardcoded secrets |
 | Gemini AI live API activation (`GEMINI_API_KEY`) | Waiting for owner credentials | Key not set in `backend/.env`; honest `503 AI_NOT_CONFIGURED` active |
