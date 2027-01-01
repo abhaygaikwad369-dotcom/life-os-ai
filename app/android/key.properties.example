@@ -1,0 +1,12 @@
+# LIFE OS AI — Android Release Signing Template
+# Copy to `app/android/key.properties` ONLY on a secure local/CI machine.
+# NEVER commit `key.properties` or any `.jks`/`.keystore` file to Git.
+#
+# Generate a real upload keystore with:
+#   keytool -genkey -v -keystore ~/lifeos-upload-keystore.jks \
+#     -keyalg RSA -keysize 2048 -validity 10000 -alias upload
+
+storePassword=REPLACE_WITH_STORE_PASSWORD
+keyPassword=REPLACE_WITH_KEY_PASSWORD
+keyAlias=upload
+storeFile=/ABSOLUTE/PATH/TO/lifeos-upload-keystore.jks

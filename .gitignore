@@ -1,0 +1,33 @@
+# Environment & secrets — NEVER commit these files
+.env
+.env.*
+!.env.example
+backend/.env
+backend/.env.*
+!backend/.env.example
+
+# Android signing keys & credentials — NEVER commit
+app/android/key.properties
+**/*.jks
+**/*.keystore
+*.p12
+*.pem
+
+# Build artifacts & dependencies
+backend/node_modules/
+backend/dist/
+app/build/
+app/.dart_tool/
+app/.flutter-plugins-dependencies
+app/android/.gradle/
+app/android/local.properties
+app/ios/Flutter/Generated.xcconfig
+app/ios/Flutter/flutter_export_environment.sh
+app/ios/Pods/
+
+# Backups & temp files
+backups/
+*.sql.gz
+*.dump
+*.log
+.DS_Store

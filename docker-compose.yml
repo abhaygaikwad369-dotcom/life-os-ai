@@ -1,0 +1,70 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: life_os_ai
+      LIFEOS_MIGRATOR_PASSWORD: ${LIFEOS_MIGRATOR_PASSWORD:?Set LIFEOS_MIGRATOR_PASSWORD in .env}
+      LIFEOS_APP_PASSWORD: ${LIFEOS_APP_PASSWORD:?Set LIFEOS_APP_PASSWORD in .env}
+    # Bound strictly to loopback — never expose PostgreSQL to 0.0.0.0 in production
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./backend/docker/init_roles.sh:/docker-entrypoint-initdb.d/00_init_roles.sh:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d life_os_ai"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    networks:
+      - lifeos_internal
+
+  migrate:
+    build: ./backend
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      MIGRATION_DATABASE_URL: postgresql://lifeos_migrator:${LIFEOS_MIGRATOR_PASSWORD}@postgres:5432/life_os_ai
+    command: ["node", "dist/db/migrate.js"]
+    restart: "no"
+    networks:
+      - lifeos_internal
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    environment:
+      PORT: 8080
+      NODE_ENV: production
+      STORAGE_MODE: postgres
+      # Runtime uses least-privilege NOBYPASSRLS role — NEVER postgres superuser!
+      DATABASE_URL: postgresql://lifeos_app:${LIFEOS_APP_PASSWORD}@postgres:5432/life_os_ai
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET (>=32 chars) in .env}
+      GEMINI_API_KEY: ${GEMINI_API_KEY:-}
+      GEMINI_MODEL: ${GEMINI_MODEL:-gemini-2.5-flash}
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8081}
+    ports:
+      - "127.0.0.1:8080:8080"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/api/health/ready || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+    networks:
+      - lifeos_internal
+
+volumes:
+  pgdata:
+
+networks:
+  lifeos_internal:
+    driver: bridge
