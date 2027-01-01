@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LIFE OS AI — Downloads</title>
+  <style>
+    :root { --bg:#07070D; --surface:#12121F; --border:#25253E; --accent:#8B5CF6; --accent2:#C084FC; --text:#F5F5FF; --muted:#9A9AB8; --warn:#F59E0B; }
+    * { box-sizing:border-box; margin:0; padding:0; }
+    body { font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif; background:radial-gradient(circle at top,rgba(139,92,246,.22),transparent 42%),var(--bg); color:var(--text); min-height:100vh; padding:28px 16px 40px; }
+    .wrap { max-width:680px; margin:0 auto; }
+    .hero { text-align:center; margin-bottom:24px; }
+    .icon { width:84px; height:84px; border-radius:22px; box-shadow:0 12px 32px rgba(139,92,246,.45); margin-bottom:14px; }
+    h1 { font-size:2rem; letter-spacing:.04em; margin-bottom:6px; }
+    p.sub { color:var(--muted); font-size:.98rem; line-height:1.45; }
+    .card { background:var(--surface); border:1px solid var(--border); border-radius:18px; padding:18px 20px; margin-bottom:14px; }
+    .btn { display:inline-block; width:100%; text-align:center; padding:13px 18px; border-radius:12px; font-weight:700; text-decoration:none; color:#fff; background:linear-gradient(90deg,var(--accent),var(--accent2)); margin-top:10px; }
+    .btn-sec { background:transparent; border:1px solid var(--border); color:var(--text); }
+    .note { border-color:rgba(245,158,11,.45); background:rgba(245,158,11,.08); font-size:.86rem; line-height:1.45; color:#FDE68A; }
+    .meta { color:var(--muted); font-size:.82rem; margin-top:6px; word-break:break-all; font-family:monospace; }
+    h2 { font-size:1.05rem; margin-bottom:6px; }
+    ul { padding-left:18px; color:var(--muted); font-size:.9rem; line-height:1.6; }
+    footer { text-align:center; margin-top:26px; color:var(--muted); font-size:.9rem; font-weight:600; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="hero">
+      <img class="icon" src="./play_store_icon_512.png" alt="LIFE OS AI icon" />
+      <h1>LIFE OS AI</h1>
+      <p class="sub">v1.0.0 · Android APK, Play Store AAB &amp; Web App<br>Includes Offline Insights, improved AI diagnostics &amp; Server URL setup</p>
+    </div>
+
+    <div class="card">
+      <h2>Open Web App</h2>
+      <p class="sub">Launch LIFE OS AI right in your browser with persistent local storage.</p>
+      <a class="btn" href="../">Open LIFE OS AI Web App</a>
+    </div>
+
+    <div class="card">
+      <h2>Android Direct Install (Universal APK)</h2>
+      <p class="sub">57M (58.8 MB) · Android 7.0+ · arm64-v8a, armeabi-v7a, x86_64 · 16KB page-size aligned</p>
+      <a class="btn" href="./LIFE-OS-AI-v1.0.0-universal.apk" download>Download APK (LIFE-OS-AI-v1.0.0-universal.apk)</a>
+      <div class="meta">SHA-256: e67ffb0d70312520dbe01db86a30cc925846bc3bb98287b32dcc8cb7cd9cad32</div>
+    </div>
+
+    <div class="card">
+      <h2>Android App Bundle (AAB)</h2>
+      <p class="sub">55M (57.5 MB) · Package format for Google Play Console</p>
+      <a class="btn btn-sec" href="./LIFE-OS-AI-v1.0.0.aab" download>Download AAB (LIFE-OS-AI-v1.0.0.aab)</a>
+      <div class="meta">SHA-256: d4ada38ded9078d789cfd078182f5cd0a3541244656064e35c98c20276b2302e</div>
+      <div class="meta"><a style="color:#C084FC" href="./SHA256SUMS.txt">SHA256SUMS.txt</a></div>
+    </div>
+
+    <div class="card note">
+      <strong>Important Production Notes:</strong><br>
+      • These APK/AAB files are currently <strong>debug-signed</strong> (Android Debug cert). Before uploading to Google Play Store, generate a permanent release keystore with <code>scripts/generate_android_keystore.sh</code>.<br>
+      • <strong>Live Gemini AI</strong> requires deploying the Node.js backend with <code>GEMINI_API_KEY</code> and entering its HTTPS URL inside the app (<em>AI Assistant → Set Server URL</em>). Until then, <strong>Offline Insights</strong> provide real calculations from your recorded data without fabricating AI replies.
+    </div>
+
+    <div class="card">
+      <h2>Quick Install Steps (Android)</h2>
+      <ul>
+        <li>Download <code>LIFE-OS-AI-v1.0.0-universal.apk</code> via Chrome, Brave, WhatsApp, or Telegram.</li>
+        <li>Tap the finished file and allow "Install unknown apps" for that browser if prompted.</li>
+        <li>Tap Install and launch <strong>LIFE OS AI</strong>.</li>
+      </ul>
+    </div>
+
+    <footer>✍️ created by Abhay 🥰</footer>
+  </div>
+</body>
+</html>

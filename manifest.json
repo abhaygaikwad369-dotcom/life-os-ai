@@ -1,0 +1,35 @@
+{
+    "name": "LIFE OS AI",
+    "short_name": "LIFE OS AI",
+    "start_url": ".",
+    "display": "standalone",
+    "background_color": "#07070D",
+    "theme_color": "#8B5CF6",
+    "description": "An intelligent personal operating system for goals, habits, planning, analytics, finance, learning, and wellness. Developed by Abhay Gaikwad.",
+    "orientation": "portrait-primary",
+    "prefer_related_applications": false,
+    "icons": [
+        {
+            "src": "icons/Icon-192.png",
+            "sizes": "192x192",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-512.png",
+            "sizes": "512x512",
+            "type": "image/png"
+        },
+        {
+            "src": "icons/Icon-maskable-192.png",
+            "sizes": "192x192",
+            "type": "image/png",
+            "purpose": "maskable"
+        },
+        {
+            "src": "icons/Icon-maskable-512.png",
+            "sizes": "512x512",
+            "type": "image/png",
+            "purpose": "maskable"
+        }
+    ]
+}
